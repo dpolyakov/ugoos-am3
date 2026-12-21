@@ -1,0 +1,17 @@
+<manifest>
+  <remote name="am3-upstream" fetch="https://github.com/" />
+  <project remote="am3-upstream" name="G12-Development/android_device_amlogic_hertz" path="device/amlogic/hertz" revision="10fe58f44aefc147b06f84550d3e9ad39fd5d688" />
+  <project remote="am3-upstream" name="G12-Development/vendor_amlogic_hertz" path="vendor/amlogic/hertz" revision="36b155315742a306a34608e472e24754c6d8e161" />
+  <project remote="am3-upstream" name="LineageOS/android_device_amlogic_common" path="device/amlogic/common" revision="d086178c734f81918416daaf7fc3c5bff3079ae2" />
+  <project remote="am3-upstream" name="LineageOS/android_device_amlogic_gx-common" path="device/amlogic/gx-common" revision="b5081e0c18a07e179acfce0af71961620bf4e5d5" />
+  <project remote="am3-upstream" name="LineageOS/android_device_amlogic_sepolicy" path="device/amlogic/sepolicy" revision="bbcb784954456952c394b4b4c68f8468cb59d924" />
+  <project remote="am3-upstream" name="LineageOS/android_hardware_amlogic_kernel-modules_dhd-driver" path="kernel/amlogic/kernel-modules/dhd-driver" revision="09fd1e466e91df3b8e46550623e9c1e883b7f66f" />
+  <project remote="am3-upstream" name="LineageOS/android_hardware_amlogic_kernel-modules_mali-driver" path="kernel/amlogic/kernel-modules/mali-driver" revision="823dbf742fa2fc19c28078be092a7b83cafc9276" />
+  <project remote="am3-upstream" name="LineageOS/android_hardware_amlogic_kernel-modules_media-pie" path="kernel/amlogic/kernel-modules/media-pie" revision="87c3bf3e7f9fc152d023c4b555874dd38a816c89" />
+  <project remote="am3-upstream" name="LineageOS/android_hardware_amlogic_kernel-modules_optee-pie" path="kernel/amlogic/kernel-modules/optee-pie" revision="89e9c579b8d511ae29eb2dae5ef2f207f8817852" />
+  <project remote="am3-upstream" name="LineageOS/android_hardware_amlogic_tools_dtbtool" path="hardware/amlogic/tools/dtbtool" revision="2774291f381ddb6b46fcb30ffebf4fac0893b237" />
+  <project remote="am3-upstream" name="LineageOS/android_hardware_amlogic_tools_imagepacker" path="hardware/amlogic/tools/imagepacker" revision="f3f3119d20aecfdaa01eda269e327e2babebf313" />
+  <project remote="am3-upstream" name="LineageOS/android_hardware_amlogic_tools_respacker" path="hardware/amlogic/tools/respacker" revision="0f5f7536e6dd3a5105099ba662875a163b6eeb83" />
+  <project remote="am3-upstream" name="LineageOS/android_kernel_amlogic_linux-4.9-pie" path="kernel/amlogic/linux-4.9-pie" revision="3ba8d144b1462f2d5f3fc779f4c0b56428aa6aac" />
+  <project remote="am3-upstream" name="TheMuppets/proprietary_vendor_amlogic_gx-common" path="vendor/amlogic/gx-common" revision="001159e6393dd9b901086d7259887a5602e46f92" />
+</manifest>

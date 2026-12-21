@@ -1,0 +1,20 @@
+# AM3 Revival
+
+Экспериментальный порт Android TV 13 для Ugoos AM3 2/16 ГБ на базе LineageOS 20. **Установочного образа нет. Не прошивать hertz.**
+
+- [Паспорт платы и ограничения восстановления](docs/board.md)
+- [Выбор версии](docs/adr/0001-base.md) · [Другие разработки](docs/related-work.md)
+- [План и зависимости](docs/plan.md) · [Критерии приёмки](docs/tickets.json)
+- [Состояние исходников](docs/sources.md)
+
+## Проверка без приставки
+
+Из корня проекта, Python 3.11+; для последней команды нужен авторизованный GitHub CLI с доступом на чтение публичных репозиториев.
+
+```sh
+python3 -m unittest discover -s tests -v
+python3 scripts/check.py manifests/am3.xml
+python3 scripts/check.py manifests/am3.xml --online
+```
+
+Ручной workflow **AM3 source preflight** проверяет ревизии без скачивания образов. Проверка не компилирует Android. Никогда не загружать бэкапы, бинарники или ключи в GitHub. Базовые правила — в [AGENTS.md](AGENTS.md).
