@@ -1,0 +1,25 @@
+#!/bin/bash
+# Only use isolated, disposable /work directories. No board or release images.
+set -euo pipefail
+cd /work
+export ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu-
+export KBUILD_BUILD_TIMESTAMP='Thu Jan 1 00:00:00 UTC 1970'
+export KBUILD_BUILD_USER=am3 KBUILD_BUILD_HOST=builder KBUILD_BUILD_VERSION=1
+export LC_ALL=C
+jobs=${JOBS:-2}
+flags=(-s -j"$jobs" HOSTCFLAGS=-fcommon KCFLAGS=-Wno-error)
+if [[ ${1:-} != modules ]]; then
+    cd linux
+    make -s O=/work/out meson64_defconfig
+    scripts/config --file ../out/.config --disable DEBUG_INFO
+    make -s O=/work/out olddefconfig
+    make "${flags[@]}" O=/work/out Image modules
+    cd /work
+fi
+test -s out/Module.symvers
+gpu=/work/mali/t83x/kernel/drivers/gpu/arm/midgard
+make "${flags[@]}" -C out M="$gpu"     CONFIG_MALI_MIDGARD=m CONFIG_MALI_PLATFORM_DEVICETREE=y     CONFIG_MALI_MIDGARD_DVFS=y CONFIG_MALI_BACKEND=gpu     EXTRA_CFLAGS="-Wno-error -Wno-pointer-sign -I$gpu/backend/gpu -I$gpu/platform/devicetree -I$gpu/ipa -I$gpu -I/work/mali/dvalin/kernel/include -DCONFIG_MALI_PLATFORM_DEVICETREE -DCONFIG_MALI_MIDGARD_DVFS -DCONFIG_MALI_BACKEND=gpu" modules
+mapfile -t codecs < <(grep -oE 'CONFIG_AMLOGIC_MEDIA_[A-Z0-9_]+=m' media/Android.mk)
+test "${#codecs[@]}" -gt 0
+make "${flags[@]}" -C out M=/work/media/drivers "${codecs[@]}"     EXTRA_CFLAGS='-Wno-error=pointer-sign -Wno-error=frame-larger-than= -Wno-error=missing-braces -I/work/media/drivers/include' modules
+bash /tools/check.sh

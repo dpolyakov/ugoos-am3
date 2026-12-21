@@ -1,0 +1,68 @@
+name: AM3 kernel and modules
+on: workflow_dispatch
+permissions:
+  contents: read
+concurrency:
+  group: am3-kernel-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  kernel:
+    if: github.event.repository.private == false && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: true
+      matrix:
+        build: [1, 2]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Verify source lock and fetch three pinned archives
+        run: |
+          python3 -m unittest discover -s tests -v
+          python3 scripts/check.py manifests/am3.xml
+          bash tools/kernel/fetch.sh "$RUNNER_TEMP/work"
+      - name: Build isolated toolchain
+        run: docker build --tag am3-builder tools/kernel
+      - name: Compile comparison DTB, Image, Mali and media
+        run: |
+          docker run --rm --network none --cap-drop ALL --security-opt=no-new-privileges \
+            --user "$(id -u):$(id -g)" -e JOBS=4 -v "$RUNNER_TEMP/work:/work" \
+            -v "$PWD/tools/kernel:/tools:ro" am3-builder bash -ec '
+              dpkg-query -W > versions.txt
+              bash /tools/dtb.sh
+              bash /tools/build.sh
+              sha256sum am3-lab.dtb >> SHA256SUMS
+              sha256sum -c SHA256SUMS
+            ' 2>&1 | tee "$RUNNER_TEMP/build.log"
+        shell: bash
+      - name: Package lab artifacts
+        run: |
+          cd "$RUNNER_TEMP/work"
+          cut -c67- SHA256SUMS | tar -czf "$RUNNER_TEMP/lab.tar.gz" SHA256SUMS versions.txt -T -
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: lab-${{ matrix.build }}
+          path: |
+            ${{ runner.temp }}/build.log
+            ${{ runner.temp }}/work/SHA256SUMS
+            ${{ runner.temp }}/work/versions.txt
+            ${{ runner.temp }}/lab.tar.gz
+          retention-days: 3
+          if-no-files-found: warn
+  compare:
+    needs: kernel
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          pattern: lab-*
+      - run: |
+          for n in 1 2; do
+            (cd "lab-$n" && tar -xzf lab.tar.gz && sha256sum -c SHA256SUMS)
+          done
+          diff -u lab-1/versions.txt lab-2/versions.txt
+          diff -u lab-1/SHA256SUMS lab-2/SHA256SUMS
