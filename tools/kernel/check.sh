@@ -13,11 +13,22 @@ for name in mali_kbase amvdec_h264 amvdec_h265 amvdec_vp9; do
     file=$(find mali/t83x media/drivers -name "$name.ko" -print -quit)
     test -n "$file" || { echo "Missing $name"; exit 1; }
     aarch64-linux-gnu-readelf -h "$file" | grep -q AArch64
-    actual=$(modinfo -F vermagic "$file" | cut -d' ' -f1)
+    magic=$(modinfo -F vermagic "$file")
+    if [[ $name == mali_kbase ]]; then reference_magic=$magic; fi
+    actual=${magic%% *}
     if [[ "$actual" != "$release" ]]; then
         echo "$name: expected vermagic release $release, got $actual" >&2
         exit 1
     fi
 done
-{ sha256sum "$image" out/.config out/Module.symvers; find mali/t83x media/drivers -name '*.ko' -type f -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum; } > SHA256SUMS
+wifi=qca/wlan.ko
+aarch64-linux-gnu-readelf -h "$wifi" | grep -q AArch64
+test "$(modinfo -F vermagic "$wifi")" = "$reference_magic"
+modinfo -F alias "$wifi" | grep -Fx 'sdio:c*v0271d0701*'
+modprobe --show-modversions "$wifi" | bash /tools/verify-crc.sh out/Module.symvers
+aarch64-linux-gnu-nm -u "$wifi" | awk '
+    NR==FNR { exports[$2]=1; next }
+    $1=="U" && !($2 in exports) {print "Unresolved:", $2; bad=1}
+    END {exit bad+0}' out/Module.symvers -
+{ sha256sum "$image" out/.config out/Module.symvers "$wifi"; find mali/t83x media/drivers -name '*.ko' -type f -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum; } > SHA256SUMS
 sha256sum -c SHA256SUMS

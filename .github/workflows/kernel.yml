@@ -84,7 +84,7 @@ jobs:
           (cd am3-cache/builder && sha256sum -c SHA256SUMS)
           docker load -i am3-cache/builder/image.tar
           bash tools/kernel/unpack.sh am3-cache/sources "$RUNNER_TEMP/work"
-      - name: Compile comparison DTB, Image, Mali and media
+      - name: Compile comparison DTB, Image, Mali, media and QCA9377 SDIO
         run: |
           docker run --rm --network none --cap-drop ALL --security-opt=no-new-privileges \
             --user "$(id -u):$(id -g)" -e JOBS=4 -v "$RUNNER_TEMP/work:/work" \

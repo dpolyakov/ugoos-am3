@@ -16,6 +16,10 @@ for name, path in [('kernel', 'linux-4.9-pie'), ('mali', 'kernel-modules/mali-dr
     subprocess.run(['curl', '--proto', '=https', '--retry', '3', '--max-time', '300',
                     '-fsSL', url, '-o', Path(sys.argv[1]) / (name + '.tgz')], check=True)
 PY
+# Separate lab-only input, not a platform repo checkout.
+curl --proto '=https' --retry 3 --max-time 300 -fsSL \
+    https://codeload.github.com/khadas/android_hardware_wifi_qualcomm_drivers_qca9377/tar.gz/bb85b6cc06b40673fa5ec90c6c9ca9eda1d27940 \
+    -o "$cache/qca.tgz"
 sums=$PWD/tools/kernel/sources.sha256
 cd "$cache"
 sha256sum -c "$sums"

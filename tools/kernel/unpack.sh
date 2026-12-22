@@ -10,3 +10,7 @@ for name in kernel mali media; do
     mkdir "$dest"
     tar --no-same-owner -xf "$cache/$name.tgz" -C "$dest" --strip-components=1
 done
+mkdir "$work/qca"
+tar --no-same-owner -xf "$cache/qca.tgz" -C "$work/qca" --strip-components=4 \
+    --wildcards '*/AIO/drivers/qcacld-new/*' --exclude='*/firmware_bin/*'
+test -s "$work/qca/Kbuild"

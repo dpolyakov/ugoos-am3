@@ -22,4 +22,8 @@ make "${flags[@]}" -C out M="$gpu"     CONFIG_MALI_MIDGARD=m CONFIG_MALI_PLATFOR
 mapfile -t codecs < <(grep -oE 'CONFIG_AMLOGIC_MEDIA_[A-Z0-9_]+=m' media/Android.mk)
 test "${#codecs[@]}" -gt 0
 make "${flags[@]}" -C out M=/work/media/drivers "${codecs[@]}"     EXTRA_CFLAGS='-Wno-error=pointer-sign -Wno-error=frame-larger-than= -Wno-error=missing-braces -I/work/media/drivers/include' modules
+export SOURCE_DATE_EPOCH=0
+make "${flags[@]}" -C out M=/work/qca MODNAME=wlan WLAN_ROOT=/work/qca \
+    CONFIG_QCA_CLD_WLAN=m CONFIG_QCA_WIFI_ISOC=0 CONFIG_QCA_WIFI_2_0=1 \
+    CONFIG_CLD_HL_SDIO_CORE=y WLAN_OPEN_SOURCE=1 modules
 bash /tools/check.sh
