@@ -1,9 +1,9 @@
-# #9. Снимок веток LineageOS 20 без синхронизации
+# #9. Снимки веток LineageOS 20 и тегов AOSP без синхронизации
 
 **Это дополнение к manifest, не полный lock и не результат `repo manifest -r`.**
 База `LineageOS/android` на `94db818db9400ddc7e53ae20f2247278d89c259a`,
 два включения и локальный `manifests/am3.xml`. Для воспроизведения нужны все
-четыре XML и [снимок веток](../manifests/lineage-branches.xml).
+четыре XML, [снимок веток](../manifests/lineage-branches.xml) и [снимок тегов](../manifests/aosp-tags.xml).
 
 ## Проверка из корня проекта
 
@@ -14,6 +14,7 @@
 base=.scratch/manifest-audit
 python3 scripts/audit-base.py "$base"
 python3 scripts/pin_branches.py "$base" --verify manifests/lineage-branches.xml
+python3 scripts/pin_tags.py "$base" --verify manifests/aosp-tags.xml
 sha256sum -c manifests/SHA256SUMS
 python3 -m unittest discover -s tests
 ```
@@ -41,13 +42,53 @@ diff -u manifests/lineage-branches.xml .scratch/candidate.xml
 Неверный ref, пустой, нулевой, сокращённый или неоднозначный ответ не принимаются.
 При неполном покрытии — ненулевой код, без XML. Выходной файл должен быть новым.
 
+## Теги AOSP
+
+В базе 930 путей наследуют `android-13.0.0_r75` от remote `aosp`, у 36
+проектов задан `android-13.0.0_r0.117`, у `platform/external/tinyxml` —
+`android-11.0.0_r46`. У официального `platform/manifest` на первом теге
+в `default.xml` 1153 проекта с ревизией по умолчанию (тег, не SHA).
+Для `platform/superproject` точный `refs/tags/android-13.0.0_r75` через
+`git ls-remote` не найден. Поэтому проверяем каждый проект отдельно.
+
+```sh
+python3 scripts/pin_tags.py "$base"                     # план без сети
+python3 scripts/pin_tags.py "$base" --online .scratch/tags.xml --limit 1000
+```
+
+Gitiles `https://android.googlesource.com/<name>/+log/<полный ref>?format=JSON&n=1`
+возвращает одну запись от вершины тега без списка изменённых файлов (лимит ответа 1 МиБ): берём поле `commit`, проверяем также `tree` и
+наличие списка родителей. Ответ с одним объектом тега не подходит. Пример
+независимой проверки (без `--refs`, иначе скрывается `^{}`):
+
+```sh
+ref=refs/tags/android-13.0.0_r75
+git ls-remote https://android.googlesource.com/device/common "$ref" "$ref^{}"
+```
+
+У `device/common` SHA аннотированного тега — `5bace69fe580beb80b72798edc9a4150601a6a9b`,
+а Gitiles и строка `^{}` дают `a9757e7e42dcdc40776b9961ec092095ad96e973`.
+В `extend-project` сохраняем полный исходный тег в `base-rev`, `upstream`
+и `dest-branch` (исходный fallback repo, не цель для отправки изменений).
+
+Запросы последовательные, пауза не менее 400 мс, тайм-аут сокета 20 с.
+На сетевой сбой или HTTP 500/502/503/504 без `Retry-After` — до двух
+повторов через 2 и 4 с. Лимит 1–1000 включает повторы. После исчерпания
+попыток — стоп; прочие HTTP-ошибки, включая 403/429, перенаправление или
+неверный ответ останавливают проход сразу. При неполном результате нет XML,
+код возврата ненулевой. Повторить команду после устранения причины: уже
+пройденные пары (проект, тег) читаются из `.scratch/aosp-tags/` без сети.
+Это **доверенный локальный кэш**, проверяется формат записи и имя ref, не
+происхождение SHA. Для независимого прохода задать `--cache` с новым пустым
+каталогом и новый путь XML. Снимок не атомарный: тег может быть перенесён.
+
 ## Семантика и границы
 
 - Приоритет ревизии: project, затем его remote, затем default. `github` с
   `fetch=".."` здесь предполагает исходный origin `https://github.com/LineageOS/android`.
   Запросы только к `LineageOS/*`; объявленный SSH remote не используется.
 - Для будущей проверки с repo: оставить исходную базу и `am3.xml`, добавить
-  `lineage-branches.xml` отдельно в `.repo/local_manifests/`, без иных override.
+  `lineage-branches.xml` и `aosp-tags.xml` отдельно в `.repo/local_manifests/`, без иных override.
   `extend-project` выбирает **name и path**: один репозиторий может давать разные
   ревизии для разных чипсетов. `revision` — SHA, `upstream` — полный ref для
   `sync-c`, `dest-branch` и `base-rev` — исходная запись ветки. Не пересоздаются
@@ -69,9 +110,16 @@ diff -u manifests/lineage-branches.xml .scratch/candidate.xml
 1/286 и не создал файл. Платных ресурсов не использовали. Объекты Git и
 деревья проектов не скачивали; трафик не измеряли.
 
-Вместе с 14 локальными SHA это 300 путей на SHA. **967 остаются на тегах**:
-проверить каждый в своём AOSP-репозитории и закрепить commit, а не объект
-аннотированного тега. Не проверены реальные группы checkout, доступность
+Для 967 путей AOSP получены SHA коммитов. Первые 937 проверены через
+Gitiles `+/<полный ref>?format=JSON` (два временных обрыва TLS прошли при
+повторе). У `platform/tools/adt/idea` список изменений превысил лимит 1 МиБ:
+запрос остановлен; после перехода на `+log` с `n=1` проход продолжен из
+кэша для оставшихся 30. Отдельно через `git ls-remote` сверены `^{}` для
+`device/common`, `kernel/devices/google/bluejay`, `platform/external/tinyxml`
+и `platform/tools/adt/idea`. Контрольные SHA есть в `tests/test_tags.py`.
+
+С двумя дополнениями и 14 локальными SHA все **1 267 объявленных путей**
+имеют SHA. Не проверены реальные группы checkout, доступность
 объектов, патчи и дополнительные зависимости сборки. Для завершения #9
 согласовать диск и лимиты, выполнить полную синхронизацию, сверить пути и
 SHA с `repo manifest -r`, зафиксировать патчи с порядком и хешами, версию

@@ -67,7 +67,7 @@ BASE = {
 }
 
 
-def load(directory):
+def load(directory, *, tags=False):
     subprocess.run([sys.executable, 'scripts/check.py', 'manifests/am3.xml'],
                    check=True, stdout=subprocess.DEVNULL)
     if Path('manifests/base.rev').read_text().strip() != '94db818db9400ddc7e53ae20f2247278d89c259a':
@@ -78,10 +78,10 @@ def load(directory):
         if hashlib.sha256(data).hexdigest() != digest:
             raise ValueError(f'wrong base XML: {filename}')
         parts.append(ET.fromstring(data))
-    return inventory(parts + [ET.parse('manifests/am3.xml').getroot()])
+    return inventory(parts + [ET.parse('manifests/am3.xml').getroot()], tags=tags)
 
 
-def inventory(parts):
+def inventory(parts, *, tags=False):
     default, = parts[0].findall('default')
     remotes = {r.attrib['name']: r for part in parts for r in part.findall('remote')}
     paths = set()
@@ -95,7 +95,15 @@ def inventory(parts):
             paths.add(path)
             remote = remotes[p.get('remote', default.attrib['remote'])]
             rev = p.get('revision') or remote.get('revision') or default.attrib['revision']
-            if rev.startswith('refs/tags/') or re.fullmatch('[a-f0-9]{40}', rev):
+            if tags and rev.startswith('refs/tags/'):
+                if (remote.get('name') != 'aosp'
+                        or remote.get('fetch') != 'https://android.googlesource.com'
+                        or not all(re.fullmatch(r'[A-Za-z0-9_+-][A-Za-z0-9_.+-]*', part)
+                                   for part in name.split('/'))
+                        or not re.fullmatch(r'refs/tags/android-[0-9.]+_r[0-9.]+', rev)):
+                    raise ValueError(f'unexpected tag source: {name} {rev}')
+                plan[name][rev][path] = rev
+            if tags or rev.startswith('refs/tags/') or re.fullmatch('[a-f0-9]{40}', rev):
                 continue
             if (remote.get('name') != 'github' or remote.get('fetch') != '..'
                     or not re.fullmatch(r'LineageOS/[A-Za-z0-9_][A-Za-z0-9._-]*', name)):
@@ -135,6 +143,15 @@ def verify(plan, data):
         raise ValueError('noncanonical overlay or wrong checkout metadata')
 
 
+def publish(plan, found, output):
+    data = overlay(plan, found)
+    verify(plan, data)
+    with tempfile.NamedTemporaryFile(dir=output.parent, mode='w') as tmp:
+        tmp.write(data)
+        tmp.flush()
+        os.link(tmp.name, output)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('directory', type=Path, help='pinned LineageOS XML directory')
@@ -158,12 +175,7 @@ def main(argv=None):
             raise ValueError('provide a new file in an existing directory')
         found = resolve(plan, args.limit, query)
         print(f'resolved={sum(map(len, found.values()))}/{total}')
-        data = overlay(plan, found)
-        verify(plan, data)
-        with tempfile.NamedTemporaryFile(dir=args.online.parent, mode='w') as tmp:
-            tmp.write(data)
-            tmp.flush()
-            os.link(tmp.name, args.online)
+        publish(plan, found, args.online)
 
 
 if __name__ == '__main__':
