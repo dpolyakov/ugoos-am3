@@ -10,13 +10,19 @@ jobs=${JOBS:-2}
 flags=(-s -j"$jobs" HOSTCFLAGS=-fcommon KCFLAGS=-Wno-error)
 if [[ ${1:-} != modules ]]; then
     cd linux
+    patch --batch --forward --fuzz=0 -p1 < /tools/probe-lifetime.patch
     make -s O=/work/out meson64_defconfig
-    scripts/config --file ../out/.config --disable DEBUG_INFO
+    # Optional debugging monitor: no GX backend in this config; keep DDR bandwidth.
+    scripts/config --file ../out/.config --disable DEBUG_INFO --disable AMLOGIC_DMC_MONITOR
     make -s O=/work/out olddefconfig
+    grep -Fx '# CONFIG_AMLOGIC_DMC_MONITOR is not set' ../out/.config
+    grep -Fx 'CONFIG_AMLOGIC_DDR_BANDWIDTH=y' ../out/.config
     make "${flags[@]}" O=/work/out Image modules
     cd /work
     # Repeat only the vmlinux check without -S. No -o: preserve Module.symvers.
     (cd out && scripts/mod/modpost -m vmlinux.o) 2>&1 | tee modpost.log
+    if grep -Fq 'Section mismatch' modpost.log; then exit 1; fi
+    printf 'vmlinux.o: section mismatch check passed\n' >> modpost.log
 fi
 test -s out/Module.symvers
 gpu=/work/mali/t83x/kernel/drivers/gpu/arm/midgard

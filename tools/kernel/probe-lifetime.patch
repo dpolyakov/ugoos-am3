@@ -1,0 +1,9 @@
+--- a/drivers/amlogic/pm/gx_pm.c
++++ b/drivers/amlogic/pm/gx_pm.c
+@@ -218 +218 @@
+-static int __init meson_pm_probe(struct platform_device *pdev)
++static int meson_pm_probe(struct platform_device *pdev)
+--- a/drivers/amlogic/memory_ext/watch_point.c
++++ b/drivers/amlogic/memory_ext/watch_point.c
+@@ -450 +449,0 @@
+-	.probe = aml_watch_point_probe,
