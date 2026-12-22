@@ -1,0 +1,5 @@
+# Build-only. No block devices, mounts or radio activation.
+import /vendor/etc/init/hw/init.amlogic.media.rc
+
+on post-fs-data
+    insmod /vendor/lib/modules/mali_kbase.ko
