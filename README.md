@@ -3,6 +3,7 @@
 Экспериментальный порт Android TV 13 для Ugoos AM3 2/16 ГБ на базе LineageOS 20. **Установочного образа нет. Не прошивать hertz.**
 
 - [Паспорт платы и ограничения восстановления](docs/board.md)
+- [Внешний запуск: аудит до #13 и запрет теста](docs/external-boot.md)
 - [Выбор версии](docs/adr/0001-base.md) · [Другие разработки](docs/related-work.md)
 - [План и зависимости](docs/plan.md) · [Критерии приёмки](docs/tickets.json)
 - [Состояние исходников](docs/sources.md) · [Снимки веток LineageOS 20 и тегов AOSP](docs/manifest-lock.md)
