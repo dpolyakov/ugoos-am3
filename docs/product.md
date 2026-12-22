@@ -8,7 +8,7 @@
 
 * Пины [базы и веток](../manifests/lineage-branches.xml) и [Amlogic](../manifests/am3.xml),
   без `vendor/extra`, сторонних GApps, локальных ключей или дополнительных продуктов.
-  Перенести `device/amlogic/am3/` целиком в одноимённый путь. Вложенный checkout
+  Использовать `scripts/stage-am3.sh` по [инструкции](android-ci.md): простого копирования недостаточно. Вложенный checkout
   репозитория подготовки внутри Android может дать вторую регистрацию продукта.
 * `device.mk` наследует `gx-common/gx.mk`, затем **обязательные** `vendor-am3.mk`
   и `kernel-am3.mk`. В конце `BoardConfig.mk` в том же порядке подключены
@@ -90,9 +90,9 @@ GmsCore, Phonesky, Google Services Framework, Broadcom и загрузчика �
   исключены common-свойства с фиксированным адресом BT, регионом Wi-Fi и TV=0.
   Драйвер, firmware, HAL, адреса, регулирование частот и пробуждение требуют
   отдельной проверки. Так же отложены Ethernet, звук, CEC и пульт.
-* Выбран общий XML программных кодеков, а не профили hertz. Наличие Mali/media
+* Выбран общий XML программных кодеков; `media_profiles_V1_0.xml` взят из hertz. Наличие Mali/media
   в зависимостях не доказывает аппаратный рендеринг, декодирование или DRM.
-  `TARGET_HAS_TEE=false` не убирает из `gx.mk` `optee-module` и Keymaster 3.0;
+  Staging убирает `optee-module` и запуск `tee_preload_fw`, но оставляет Keymaster 3.0;
   `common` дополнительно запрашивает Keymaster 4.1. Сверить службы и VINTF,
   включая объявленную GX камеру, перед любым выводом о работоспособности.
 * В GX унаследованы `SELINUX_IGNORE_NEVERALLOWS=true`, разрешение ELF-копий

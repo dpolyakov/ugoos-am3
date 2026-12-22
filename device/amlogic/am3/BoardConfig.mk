@@ -23,7 +23,7 @@ endif
 TARGET_PRODUCT_PROP := $(filter-out device/amlogic/common/product.prop,$(TARGET_PRODUCT_PROP))
 TARGET_VENDOR_PROP := $(filter-out device/amlogic/common/vendor.prop,$(TARGET_VENDOR_PROP))
 
-# Cancel the 4.9 boot chain selected by common. Kernel modules still build.
+# Cancel the donor boot chain. Module payloads come from verified kernel CI.
 TARGET_NO_BOOTLOADER := true
 TARGET_BOOTLOADER_IS_2ND := false
 TARGET_NO_RECOVERY := true

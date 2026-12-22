@@ -2,6 +2,7 @@
 import hashlib
 from pathlib import Path
 import re
+import subprocess
 import sys
 
 from stage_kernel import ROOT, verify
@@ -20,6 +21,11 @@ def checked(root, path, digest):
 def adapt(root):
     gx = checked(root, GX / 'gx.mk',
                  '3d28fdae6f8ed0888c882c935f14c7a976d45195b35a90767fd2edfc7b7dfe8b')
+    # hertz Android.mk gates factory.mk on TARGET_DEVICE == hertz. Pin that guard.
+    checked(root, Path('device/amlogic/hertz/Android.mk'),
+            'd5f8c825d9eeb878c9bf41bdfec209a6b776493f4ab3d1bfcf1dadd8d3a8a837')
+    checked(root, GX / 'Android.mk',
+            '1cc71022cd9c2ae3ff28171289957088f386a383d4f81d6c002676634226e84e')
     media = checked(root, GX / 'init-files/init.amlogic.media.rc',
                     '19b728c510532de495c626c810dcd8ac6a32b1281134f2e83ca7d3a570a43a4b')
     # The donor changes storage paths, assumes other modules and starts a TEE service.
@@ -45,7 +51,6 @@ def prepare(root, files):
     if missing:
         raise SystemExit(f'missing init modules: {sorted(missing)}')
     # Only explicit text inputs under source control, no raw device data.
-    import subprocess
     paths = subprocess.check_output(['git', 'ls-files', '--', str(DEVICE)], cwd=ROOT, text=True)
     sources = {}
     for name in paths.splitlines():
@@ -67,7 +72,9 @@ def prepare(root, files):
         f'PRODUCT_COPY_FILES += {DEVICE}/lab/{name}:$(TARGET_COPY_OUT_VENDOR)/lib/modules/{name}\n'
         for name in modules))
     (lab / 'init.amlogic.media.rc').write_text(media)
-    (root / GX / 'gx.mk').write_text(gx)
+    replacement = lab / 'gx.tmp'
+    replacement.write_text(gx)
+    replacement.replace(root / GX / 'gx.mk')
     print('AM3 staged: build-only product, no donor fstab/bootloader')
 
 

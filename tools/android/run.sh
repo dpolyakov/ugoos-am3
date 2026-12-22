@@ -21,6 +21,11 @@ bwrap --unshare-all --die-with-parent --ro-bind /usr /usr --symlink usr/lib /lib
     --symlink usr/lib64 /lib64 /usr/bin/true
 [[ $(git hash-object "$(command -v repo)") == 2526ab03fdc8eb364e9fa2e50441c49690a721d5 ]]
 python3 scripts/preflight.py
+export AM3_LAB=/mnt/am3/lab.tar.gz
+python3 scripts/stage_kernel.py --verify
+git lfs install --skip-repo
+git config --global user.name 'AM3 Builder'
+git config --global user.email 'builder@am3.invalid'
 diff -u <(printf '%s\n' manifests/{am3.xml,aosp-tags.xml,base.rev,lineage-branches.xml}) \
         <(awk '{print $2}' manifests/SHA256SUMS | LC_ALL=C sort)
 sha256sum -c --strict manifests/SHA256SUMS
@@ -32,11 +37,12 @@ project=$PWD
     cd "$ANDROID_ROOT"
     repo init -u https://github.com/LineageOS/android.git -b "$base" \
         --repo-url=https://gerrit.googlesource.com/git-repo --repo-rev="$tool" \
-        --groups=all --platform=none --depth=1 --no-clone-bundle
+        --groups=all --platform=none --depth=1 --git-lfs --no-clone-bundle
     [[ $(git -C .repo/repo rev-parse HEAD) == "$tool" ]]
     [[ $(git -C .repo/manifests rev-parse HEAD) == "$base" ]]
     mkdir .repo/local_manifests
     cp "$project"/manifests/{am3,aosp-tags,lineage-branches}.xml .repo/local_manifests/
+    (cd "$project" && python3 scripts/preflight.py --base "$ANDROID_ROOT/.repo/manifests")
     repo manifest -o "$job/plan.xml"
     python3 "$project/tools/android/verify.py" manifest "$job/plan.xml"
     repo sync --no-manifest-update --no-clone-bundle --fail-fast -c -j4
@@ -51,7 +57,7 @@ bash scripts/stage-am3.sh "$ANDROID_ROOT"
 # and give the build neither a network nor runner files/command channels.
 bwrap --unshare-all --die-with-parent --new-session --clearenv \
     --ro-bind /usr /usr --symlink usr/bin /bin --symlink usr/lib /lib --symlink usr/lib64 /lib64 \
-    --ro-bind /etc/passwd /etc/passwd --ro-bind /etc/group /etc/group \
+    --ro-bind /etc/passwd /etc/passwd --ro-bind /etc/group /etc/group --ro-bind /etc/os-release /etc/os-release \
     --dev /dev --proc /proc --tmpfs /tmp --dir /home/builder \
     --bind "$ANDROID_ROOT" /src --chdir /src \
     --ro-bind /usr/bin/true /src/vendor/lineage/build/tools/roomservice.py \

@@ -7,6 +7,7 @@
 - [Выбор версии](docs/adr/0001-base.md) · [Другие разработки](docs/related-work.md)
 - [План и зависимости](docs/plan.md) · [Критерии приёмки](docs/tickets.json)
 - [Состояние исходников](docs/sources.md) · [Снимки веток LineageOS 20 и тегов AOSP](docs/manifest-lock.md)
+- [Профиль AM3 Lite](docs/product.md) · [HAL и vendor](docs/vendor-integration.md) · [Ручная сборка system/vendor](docs/android-ci.md) — отключена до согласования runner и SHA. Не создаёт установочный пакет.
 
 ## Проверка без приставки
 
@@ -14,6 +15,7 @@
 
 ```sh
 python3 -m unittest discover -s tests -v
+python3 scripts/preflight.py
 python3 scripts/check.py manifests/am3.xml
 python3 scripts/check.py manifests/am3.xml --online
 ```

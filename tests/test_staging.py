@@ -6,6 +6,15 @@ from pathlib import Path
 
 
 class Stage(unittest.TestCase):
+    def test_device_contract_checked_offline(self):
+        result = subprocess.run(['python3', 'scripts/preflight.py'], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('AM3 product links verified', result.stdout)
+
+    def test_vendor_is_staged(self):
+        script = Path('scripts/stage-am3.sh').read_text()
+        self.assertIn('python3 scripts/stage_vendor.py "$1"', script)
+
     def test_reject_foreign_bundle_before_writing(self):
         with tempfile.TemporaryDirectory() as d:
             archive = Path(d, 'lab.tar.gz')

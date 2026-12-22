@@ -41,6 +41,26 @@ def inventory():
              'vendor/amlogic/gx-common', 'device/amlogic/gx-common', 'device/amlogic/hertz'}
             <= paths and str(DEVICE) not in paths, 'product dependencies')
     print(f'{len(paths)} unique pinned paths')
+    return paths
+
+
+def product(paths):
+    local = ROOT / DEVICE
+    links = set()
+    for path in local.glob('*.mk'):
+        text = path.read_text()
+        for src in re.findall(r'(?:inherit-product,\s*|^include )([\w./-]+\.mk)', text, re.M):
+            links.add(src)
+            if src.startswith(str(DEVICE) + '/'):
+                require(src == str(DEVICE / 'lab/modules.mk') or (ROOT / src).is_file(), src)
+            else:
+                require(any(src.startswith(p + '/') for p in paths), src)
+    for file in ('vendor-am3.mk', 'kernel-am3.mk', 'vendor-board.mk', 'kernel-board.mk',
+                 'device.mk', 'lab/modules.mk'):
+        require(str(DEVICE / file) in links, 'disconnected ' + file)
+    require((local / 'init.amlogic.rc').is_file(), 'missing AM3 init')
+    require('lineage_am3-userdebug' in (local / 'AndroidProducts.mk').read_text(), 'lunch')
+    print('AM3 product links verified')
 
 
 def main():
@@ -49,7 +69,7 @@ def main():
     parser.add_argument('--donor', type=Path, help='root containing pinned device/amlogic/gx-common')
     args = parser.parse_args()
     require(Path.cwd().resolve() == ROOT, 'run from repository root')
-    inventory()
+    product(inventory())
     if args.base:
         for tags, filename in [(False, 'lineage-branches'), (True, 'aosp-tags')]:
             pin_branches.verify(pin_branches.load(args.base, tags=tags),

@@ -71,7 +71,8 @@ class AndroidCI(unittest.TestCase):
             self.assertNotIn(unsafe, workflow)
         script = (ROOT / 'tools/android/run.sh').read_text()
         sequence = ['exit 77', 'verify.py capacity', 'python3 scripts/preflight.py',
-                    'sha256sum -c', 'repo init', 'repo sync', 'repo manifest -r',
+                    'stage_kernel.py --verify', 'sha256sum -c', 'repo init', '--git-lfs',
+                    'repo sync', 'repo manifest -r',
                     'verify.py manifest', 'bash scripts/stage-am3.sh "$ANDROID_ROOT"',
                     '--unshare-all --die-with-parent --new-session', 'roomservice.py', 'source build/envsetup.sh',
                     'lunch lineage_am3-userdebug', 'm -j4 nothing', 'm -j4 systemimage vendorimage',
