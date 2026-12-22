@@ -5,7 +5,7 @@
 - [Паспорт платы и ограничения восстановления](docs/board.md)
 - [Выбор версии](docs/adr/0001-base.md) · [Другие разработки](docs/related-work.md)
 - [План и зависимости](docs/plan.md) · [Критерии приёмки](docs/tickets.json)
-- [Состояние исходников](docs/sources.md)
+- [Состояние исходников](docs/sources.md) · [Снимок веток LineageOS 20](docs/manifest-lock.md)
 
 ## Проверка без приставки
 
@@ -19,4 +19,4 @@ python3 scripts/check.py manifests/am3.xml --online
 
 Ручной workflow **AM3 source preflight** проверяет ревизии без скачивания образов. Проверка не компилирует Android. Никогда не загружать бэкапы, бинарники или ключи в GitHub. Базовые правила — в [AGENTS.md](AGENTS.md).
 
-Офлайн-проверка сравнивает оба файла с зафиксированными SHA-256, включая пути и форматирование. После ручной проверки изменений пересчитайте `sha256sum manifests/am3.xml manifests/base.rev` и обновите `manifests/SHA256SUMS` в том же коммите. Существование новых коммитов подтверждает только режим `--online`.
+`scripts/check.py` без сети сравнивает `am3.xml` и `base.rev` с зафиксированными SHA-256, включая пути и форматирование. После ручной проверки изменений пересчитайте `sha256sum manifests/am3.xml manifests/base.rev manifests/lineage-branches.xml` и обновите `manifests/SHA256SUMS` в том же коммите. Режим `scripts/check.py --online` проверяет коммиты базы и AM3, а не снимок веток.
