@@ -1,0 +1,44 @@
+name: AM3 Android (isolated, manual)
+'on':
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Approve full source sync and local system + vendor build on the isolated VM
+        type: boolean
+        required: true
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: am3-android
+  cancel-in-progress: false
+jobs:
+  android:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'dpolyakov/ugoos-am3' &&
+      github.event.repository.private == false && github.event.repository.fork == false &&
+      github.ref == 'refs/heads/main' && github.run_attempt == '1' &&
+      github.actor == github.repository_owner && github.triggering_actor == github.repository_owner &&
+      inputs.confirm && vars.AM3_ANDROID_SHA != '' && vars.AM3_ANDROID_SHA == github.sha
+    runs-on: [self-hosted, linux, x64, am3-android-isolated-ephemeral]
+    timeout-minutes: 720
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify, sync, stage and build locally
+        env:
+          AM3_CONFIRM: ${{ inputs.confirm }}
+          AM3_APPROVED_SHA: ${{ vars.AM3_ANDROID_SHA }}
+          AM3_RUNNER_KIND: ${{ runner.environment }}
+        run: |
+          env -i PATH=/usr/local/bin:/usr/bin:/bin \
+            GITHUB_EVENT_NAME="$GITHUB_EVENT_NAME" GITHUB_REF="$GITHUB_REF" \
+            GITHUB_REPOSITORY="$GITHUB_REPOSITORY" GITHUB_ACTOR="$GITHUB_ACTOR" \
+            GITHUB_TRIGGERING_ACTOR="$GITHUB_TRIGGERING_ACTOR" GITHUB_RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" \
+            GITHUB_SHA="$GITHUB_SHA" GITHUB_STEP_SUMMARY="$GITHUB_STEP_SUMMARY" \
+            AM3_CONFIRM="$AM3_CONFIRM" AM3_APPROVED_SHA="$AM3_APPROVED_SHA" \
+            RUNNER_ENVIRONMENT="$AM3_RUNNER_KIND" RUNNER_OS="$RUNNER_OS" RUNNER_ARCH="$RUNNER_ARCH" \
+            bash tools/android/run.sh
