@@ -6,8 +6,57 @@ concurrency:
   group: am3-kernel-${{ github.ref }}
   cancel-in-progress: false
 jobs:
-  kernel:
+  dependencies:
     if: github.event.repository.private == false && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Validate source locks
+        run: |
+          python3 -m unittest discover -s tests -v
+          python3 scripts/check.py manifests/am3.xml
+      - name: Look up source archives
+        id: sources
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: am3-cache/sources
+          key: am3-src-v1-${{ hashFiles('manifests/am3.xml', 'tools/kernel/sources.sha256') }}
+          lookup-only: true
+      - name: Prepare source archives on miss
+        if: steps.sources.outputs.cache-hit != 'true'
+        run: |
+          bash tools/kernel/fetch.sh am3-cache/sources
+      - name: Save source archives before compilation
+        if: steps.sources.outputs.cache-hit != 'true'
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: am3-cache/sources
+          key: am3-src-v1-${{ hashFiles('manifests/am3.xml', 'tools/kernel/sources.sha256') }}
+      - name: Look up Docker toolchain
+        id: builder
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: am3-cache/builder
+          key: am3-builder-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('tools/kernel/Dockerfile') }}
+          lookup-only: true
+      - name: Prepare Docker toolchain on miss
+        if: steps.builder.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p am3-cache/builder
+          docker build --tag am3-builder tools/kernel
+          docker save am3-builder -o am3-cache/builder/image.tar
+          (cd am3-cache/builder && sha256sum image.tar > SHA256SUMS)
+      - name: Save Docker toolchain before compilation
+        if: steps.builder.outputs.cache-hit != 'true'
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: am3-cache/builder
+          key: am3-builder-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('tools/kernel/Dockerfile') }}
+  kernel:
+    needs: dependencies
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     strategy:
@@ -18,13 +67,23 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
-      - name: Verify source lock and fetch three pinned archives
+      - name: Restore source archives
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: am3-cache/sources
+          key: am3-src-v1-${{ hashFiles('manifests/am3.xml', 'tools/kernel/sources.sha256') }}
+          fail-on-cache-miss: true
+      - name: Restore Docker toolchain
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: am3-cache/builder
+          key: am3-builder-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('tools/kernel/Dockerfile') }}
+          fail-on-cache-miss: true
+      - name: Verify cached inputs and unpack clean sources
         run: |
-          python3 -m unittest discover -s tests -v
-          python3 scripts/check.py manifests/am3.xml
-          bash tools/kernel/fetch.sh "$RUNNER_TEMP/work"
-      - name: Build isolated toolchain
-        run: docker build --tag am3-builder tools/kernel
+          (cd am3-cache/builder && sha256sum -c SHA256SUMS)
+          docker load -i am3-cache/builder/image.tar
+          bash tools/kernel/unpack.sh am3-cache/sources "$RUNNER_TEMP/work"
       - name: Compile comparison DTB, Image, Mali and media
         run: |
           docker run --rm --network none --cap-drop ALL --security-opt=no-new-privileges \
