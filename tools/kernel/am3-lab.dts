@@ -5,6 +5,8 @@
     model = "AM3 Revival - offline lab only";
     amlogic-dt-id = "gxm_AM3_2g";
     /delete-node/ partitions;
+    // Board-only lab profile: no inherited Android mount or partition policy.
+    firmware { /delete-node/ android; };
     bt-dev {
         compatible = "amlogic, bt-dev";
         dev_name = "bt-dev";

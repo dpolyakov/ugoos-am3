@@ -21,7 +21,7 @@ change() {
     local type=$1
     shift
     fdtput "$type" "$copy" "$@"
-    reject "$@"
+    if [[ $1 == / ]]; then reject "$2"; else reject "$1"; fi
 }
 conf=/wifi_pwm_conf
 first=$conf/pwm_channel1_conf
@@ -58,8 +58,17 @@ change -ts "$host/sdio" caps MMC_CAP_4_BIT_DATA
 change -tu "$host/sdio" f_max 100000000
 change -tu "$host/sdio" gpio_power 1
 change -tu "$host" vmmc-supply 1
-change -ts /firmware/android/fstab/system dev /dev/mmcblk0p18
-change -ts /firmware/android/fstab/vendor fsmgr_flags wait,formattable
+for node in /firmware/android/fstab /firmware/android/vbmeta /chosen /partitions; do
+    cp "$src" "$copy"
+    fdtput -cp "$copy" "$node"
+    reject "${node##*/}"
+done
+change -ts / unexpected /dev/block/system
+change -ts / unexpected mmcblk0p18
+change -ts / unexpected wait,formattable
+change -ts /emmc@d0074000 status okay
+change -tx /memory@00000000 reg 0 0 0 78000000
+change -tx /reserved-memory/linux,meson-fb alloc-ranges 0 78000000 0 800000
+change -ts /reserved-memory/linux,secos status okay
 change -ts /mtd_nand status okay
-change -ts /firmware/android/vbmeta by_name_prefix /dev/mmcblk0p18
 printf 'Rejected %d DTB mutations\n' "$count"

@@ -25,6 +25,7 @@ wifi=qca/wlan.ko
 aarch64-linux-gnu-readelf -h "$wifi" | grep -q AArch64
 test "$(modinfo -F vermagic "$wifi")" = "$reference_magic"
 modinfo -F alias "$wifi" | grep -Fx 'sdio:c*v0271d0701*'
+bash /tools/check-sdio.sh "$wifi" out/.config
 modprobe --show-modversions "$wifi" | bash /tools/verify-crc.sh out/Module.symvers
 aarch64-linux-gnu-nm -u "$wifi" | awk '
     NR==FNR { exports[$2]=1; next }

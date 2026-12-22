@@ -42,7 +42,14 @@ check x /memory@00000000 linux,usable-memory '0 100000 0 7ff00000'
 allow_only /memory@00000000 device_type linux,usable-memory
 check s /emmc@d0074000 status disabled
 roots=$(fdtget -l "$blob" /)
-if grep -E '^(partitions|chosen)(@|$)' <<<"$roots"; then exit 1; fi
+if grep -E '^(partitions|chosen)(@|$)' <<<"$roots"; then echo 'Forbidden root node'; exit 1; fi
+check s /memory@00000000 device_type memory
+check x /reserved-memory/linux,meson-fb alloc-ranges '0 7f800000 0 800000'
+check x /reserved-memory/linux,meson-fb size '0 800000'
+check x /reserved-memory/linux,secmon alloc-ranges '0 5000000 0 400000'
+check x /reserved-memory/linux,secmon size '0 400000'
+check s /reserved-memory/linux,secos status disable
+check x /reserved-memory/ramoops@0x07400000 reg '0 7400000 0 100000'
 check x /ethernet@0xc9410000 internal_phy 0
 
 pins=/pinctrl@4b0
@@ -123,17 +130,12 @@ strings_equal "$slot" caps MMC_CAP_4_BIT_DATA MMC_CAP_MMC_HIGHSPEED MMC_CAP_SD_H
     MMC_CAP_NONREMOVABLE MMC_CAP_UHS_SDR12 MMC_CAP_UHS_SDR25 MMC_CAP_UHS_SDR50 \
     MMC_CAP_UHS_SDR104 MMC_PM_KEEP_POWER MMC_CAP_SDIO_IRQ
 
-# Pin the known unsafe inheritance for comparison, NOT as a boot policy.
+# No donor Android partition policy in this offline hardware description.
 check s /mtd_nand status disabled
-check s /firmware/android/vbmeta parts boot,system,vendor
-check s /firmware/android/vbmeta by_name_prefix /dev/block
-fstab=/firmware/android/fstab
-check s "$fstab" compatible android,fstab
-children "$fstab" $'system\nvendor\nodm'
-for part in system vendor odm; do
-    check s "$fstab/$part" dev "/dev/block/$part"
-    check s "$fstab/$part" type ext4
-    check s "$fstab/$part" mnt_flags ro,barrier=1,inode_readahead_blks=8
-    check s "$fstab/$part" fsmgr_flags wait
-done
-printf 'AM3 lab DTB: static checks passed; inherited internal fstab; NOT for boot\n'
+tree=$(dtc -q -I dtb -O dts "$blob")
+if grep -E 'fstab|vbmeta|/dev/block|mmcblk|formattable|bootargs|by_name_prefix' <<<"$tree"; then
+    echo 'Forbidden storage or boot policy in lab DTB' >&2
+    exit 1
+fi
+children /firmware ''
+printf 'AM3 lab DTB: static checks passed; no donor Android mounts; NOT for boot\n'
