@@ -60,13 +60,18 @@
 Лишний, пропавший, повторный или изменённый путь останавливает запуск. Ошибки
 доступности объектов не разрешают переключаться на плавающие ветки.
 
-Только затем из корня проекта `bash scripts/stage-am3.sh "$ANDROID_ROOT"`.
+До staging `verify.py inputs` отклоняет отсутствующие файлы и указатели LFS
+для выбранных APK, графики, PQ и видео firmware. Из корня проекта
+`bash scripts/stage-am3.sh "$ANDROID_ROOT"`.
 Подготовленные файлы должны работать при монтировании дерева в `/src`.
 Дальше Bubblewrap без сети, с пустым окружением и подменой `roomservice.py`
 на `/usr/bin/true` только внутри sandbox: штатный lunch вызывает его даже при
 найденном продукте. `lunch lineage_am3-userdebug`, проверка продукта и варианта,
 `m -j4 nothing` (граф), затем только `m -j4 systemimage vendorimage`.
 
+`verify.py outputs` проверяет имена компонентов в выходных каталогах system и vendor,
+заголовки ARM32 ELF графики, запрещённые пакеты и побочные образы. Это не разбор
+упакованных файловых систем и не подтверждение фактического HOME или ABI всех ELF.
 Публично в summary — SHA коммитов и SHA-256 `resolved.xml`, `system.img`,
 `vendor.img`. На диске в `/mnt/am3/job` остаются `private.log`, `plan.xml`,
 `resolved.xml`, `SHA256SUMS` и образы в `android/out/target/product/am3/`.

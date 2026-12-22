@@ -51,6 +51,7 @@ project=$PWD
     repo manifest -r -o "$job/resolved.xml"
 )
 python3 tools/android/verify.py manifest "$job/resolved.xml"
+python3 tools/android/verify.py inputs "$ANDROID_ROOT"
 bash scripts/stage-am3.sh "$ANDROID_ROOT"
 
 # Lineage lunch calls roomservice even when check_product succeeds. Mask it
@@ -72,6 +73,7 @@ bwrap --unshare-all --die-with-parent --new-session --clearenv \
     '
 
 # Only fixed names and hex digests reach the public job summary.
+python3 tools/android/verify.py outputs "$ANDROID_ROOT/out/target/product/am3"
 cd "$ANDROID_ROOT/out/target/product/am3"
 [[ $PWD == "$(pwd -P)" ]]
 for image in system.img vendor.img; do

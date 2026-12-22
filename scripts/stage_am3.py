@@ -4,6 +4,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import xml.etree.ElementTree as ET
 
 from stage_kernel import ROOT, verify
 
@@ -33,17 +34,32 @@ def adapt(root):
     gx = (gx[:gx.index('# Init-Files')] + '## AM3: build-only; explicit media init\n'
           + 'PRODUCT_COPY_FILES += device/amlogic/am3/lab/init.amlogic.media.rc:'
             '$(TARGET_COPY_OUT_VENDOR)/etc/init/hw/init.amlogic.media.rc\n\n'
-          + gx[gx.index('## Keymaster'):])
+          + gx[gx.index('## Media firmware'):])
     first = gx.index('## Media firmware')
     gx = gx[:first] + gx[gx.index('## Media firmware', first + 1):]
-    return gx, media
+    common = checked(root, Path('device/amlogic/common/amlogic.mk'),
+                     '3972ac8b288099f47440c796fb0aa7bf0fff15f22e853d9875b65c9b884ee6d5')
+    common = ''.join(line for line in common.splitlines(keepends=True)
+                     if 'android.software.verified_boot.xml' not in line)
+    manifest = ET.fromstring(checked(root, GX / 'manifest.xml',
+        'ca225477bcbe4da86cf0b0ca48d8519a35669254d155185f354302c0e191ecc5'))
+    # No camera. The no-TEE Keymaster 4.1 service installs its own fragment.
+    for hal in manifest.findall('hal'):
+        if hal.findtext('name') in ('android.hardware.camera.provider', 'android.hardware.keymaster'):
+            manifest.remove(hal)
+    vintf = ET.tostring(manifest, encoding='unicode') + '\n'
+    if (re.search(r'fstab|mmcblk|optee-module|wifi_buildin|/dev/block|tee_preload_fw|keymaster@3', gx + media)
+            or 'android.hardware.keymaster@4.1-service' not in common
+            or 'verified_boot.xml' in common or 'camera.provider' in vintf or 'keymaster' in vintf):
+        raise SystemExit('unexpected donor init/storage or HAL selection')
+    return gx, media, common, vintf
 
 
 def prepare(root, files):
     product = root / DEVICE
     if product.resolve() != product or product.exists():
         raise SystemExit('refusing existing or redirected product; use a fresh checkout')
-    gx, media = adapt(root)
+    gx, media, common, vintf = adapt(root)
     local = ROOT / DEVICE
     modules = sorted(name for name in files if name.endswith('.ko'))
     init = media + (local / 'init.amlogic.rc').read_text()
@@ -72,9 +88,11 @@ def prepare(root, files):
         f'PRODUCT_COPY_FILES += {DEVICE}/lab/{name}:$(TARGET_COPY_OUT_VENDOR)/lib/modules/{name}\n'
         for name in modules))
     (lab / 'init.amlogic.media.rc').write_text(media)
-    replacement = lab / 'gx.tmp'
-    replacement.write_text(gx)
-    replacement.replace(root / GX / 'gx.mk')
+    for dest, text in [(GX / 'gx.mk', gx), (GX / 'manifest.xml', vintf),
+                       (Path('device/amlogic/common/amlogic.mk'), common)]:
+        replacement = lab / 'staging.tmp'
+        replacement.write_text(text)
+        replacement.replace(root / dest)
     print('AM3 staged: build-only product, no donor fstab/bootloader')
 
 

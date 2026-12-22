@@ -92,9 +92,10 @@ GmsCore, Phonesky, Google Services Framework, Broadcom и загрузчика �
   отдельной проверки. Так же отложены Ethernet, звук, CEC и пульт.
 * Выбран общий XML программных кодеков; `media_profiles_V1_0.xml` взят из hertz. Наличие Mali/media
   в зависимостях не доказывает аппаратный рендеринг, декодирование или DRM.
-  Staging убирает `optee-module` и запуск `tee_preload_fw`, но оставляет Keymaster 3.0;
-  `common` дополнительно запрашивает Keymaster 4.1. Сверить службы и VINTF,
-  включая объявленную GX камеру, перед любым выводом о работоспособности.
+  Staging исключает `optee-module`, запуск `tee_preload_fw`, Keymaster 3.0,
+  декларации GX камеры и Keymaster, а также признак Verified Boot из common.
+  Остаётся Keymaster 4.1 из common со своим VINTF-фрагментом. Согласованность
+  итогового VINTF и работу служб нужно проверить отдельно.
 * В GX унаследованы `SELINUX_IGNORE_NEVERALLOWS=true`, разрешение ELF-копий
   и старый vendor SPL. Нужны аудит политики и фактического содержимого образов,
   отдельный план восстановления и согласование аппаратных проверок.

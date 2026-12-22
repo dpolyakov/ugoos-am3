@@ -8,6 +8,31 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class AndroidCI(unittest.TestCase):
+    def test_incomplete_or_unwanted_outputs_are_not_lite(self):
+        from tools.android.verify import lite
+        paths = {'system/app/TVLauncherNoGMS.apk', 'system/app/LeanbackIME.apk',
+                 'system/priv-app/TvSettings.apk', 'system/product/app/webview.apk',
+                 'vendor/lib/modules/wlan.ko', 'vendor/lib/modules/mali_kbase.ko',
+                 'vendor/lib/egl/libGLES_mali.so', 'vendor/lib/hw/gralloc.amlogic.so',
+                 'vendor/lib/hw/hwcomposer.amlogic.so'}
+        lite(paths)
+        for item in paths:
+            with self.assertRaises(ValueError):
+                lite(paths - {item})
+        for extra in ('system/app/PrebuiltGmsCore.apk', 'vendor/etc/wifi/6255/fw_bcm43455.bin',
+                      'system/app/Phonesky.apk', 'boot.img', 'recovery.img', 'lineage-ota.zip'):
+            with self.assertRaises(ValueError):
+                lite(paths | {extra})
+
+    def test_missing_lfs_payload(self):
+        import tempfile
+        from tools.android.verify import payload
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d, 'test.bin')
+            f.write_bytes(b'version https://git-lfs.github.com/spec/v1\n')
+            with self.assertRaises(ValueError):
+                payload(f)
+
     def test_denied_before_runner_setup(self):
         entry = ROOT / 'tools/android/run.sh'
         self.assertTrue(entry.is_file())
