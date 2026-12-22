@@ -15,6 +15,8 @@ if [[ ${1:-} != modules ]]; then
     make -s O=/work/out olddefconfig
     make "${flags[@]}" O=/work/out Image modules
     cd /work
+    # Repeat only the vmlinux check without -S. No -o: preserve Module.symvers.
+    (cd out && scripts/mod/modpost -m vmlinux.o) 2>&1 | tee modpost.log
 fi
 test -s out/Module.symvers
 gpu=/work/mali/t83x/kernel/drivers/gpu/arm/midgard
